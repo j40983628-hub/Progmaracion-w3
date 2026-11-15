@@ -1,0 +1,29 @@
+{
+  "name": "reservas-salas-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aplicación SPA/PWA en Vue 3 conectada a la API de Reservas de Salas (PW2).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "api": "npm --prefix server start",
+    "api:mariadb": "npm --prefix server run start:mariadb",
+    "dev:full": "node scripts/dev-full.mjs"
+  },
+  "dependencies": {
+    "socket.io-client": "^4.8.1",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "@vue/test-utils": "^2.4.6",
+    "happy-dom": "^15.11.7",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8"
+  }
+}

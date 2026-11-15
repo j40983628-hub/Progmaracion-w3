@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico · ReservaFlow SPA/PWA (Vue 3 + API PW2)</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 10mm 12mm;
+    }
+
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --brand: #0f766e;
+      --brand-bg: #f0fdfa;
+      --border: #cbd5e1;
+      --subtle: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: #e2e8f0;
+      font-size: 9.2pt;
+      line-height: 1.38;
+    }
+
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 8mm auto;
+      background: #ffffff;
+      padding: 10mm 12mm;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .sheet {
+        width: auto;
+        min-height: 0;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+      .page-break {
+        break-after: page;
+        page-break-after: always;
+      }
+    }
+
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid var(--brand);
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+
+    .doc-header h1 {
+      margin: 0;
+      font-size: 14.5pt;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .doc-subtitle {
+      margin: 2px 0 0;
+      font-size: 8.5pt;
+      color: var(--muted);
+    }
+
+    .doc-meta {
+      text-align: right;
+      font-size: 8pt;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    h2 {
+      margin: 9px 0 5px;
+      font-size: 10.5pt;
+      color: var(--brand);
+      border-left: 3px solid var(--brand);
+      padding-left: 6px;
+    }
+
+    h3 {
+      margin: 6px 0 3px;
+      font-size: 9.2pt;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 5px;
+      text-align: justify;
+    }
+
+    ul {
+      margin: 0 0 6px;
+      padding-left: 16px;
+    }
+
+    li {
+      margin-bottom: 2.5px;
+    }
+
+    code {
+      font-family: Consolas, ui-monospace, monospace;
+      font-size: 8.2pt;
+      background: #f1f5f9;
+      padding: 0.5px 3.5px;
+      border-radius: 3px;
+    }
+
+    .diagram-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--subtle);
+      padding: 6px;
+      margin: 5px 0 8px;
+    }
+
+    .two-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-top: 4px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: var(--subtle);
+    }
+
+    .mini-card h3 {
+      margin-top: 0;
+      color: var(--brand);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.1pt;
+      margin: 4px 0 7px;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--border);
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--brand-bg);
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .callout {
+      border: 1px solid #99f6e4;
+      background: var(--brand-bg);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 8.5pt;
+      margin-top: 5px;
+    }
+
+    .footer-note {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 7.8pt;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- PÁGINA 1 -->
+  <div class="sheet page-break">
+    <header class="doc-header">
+      <div>
+        <h1>Informe Técnico · ReservaFlow SPA/PWA</h1>
+        <p class="doc-subtitle">
+          Aplicación Vue 3 consumiendo la API REST de Reservas de Salas (Unidad Anterior PW2)
+        </p>
+      </div>
+      <div class="doc-meta">
+        <strong>Programación Web 3</strong><br />
+        Vue 3 · Vite · PWA · Express 5
+      </div>
+    </header>
+
+    <p>
+      <strong>Resumen del sistema:</strong> ReservaFlow es una aplicación web progresiva de una sola página (<strong>SPA/PWA</strong>) construida con <strong>Vue 3</strong> (Composition API y <code>&lt;script setup&gt;</code>) y <strong>Vue Router 4</strong>, integrada al backend de la unidad anterior (<strong>PW2</strong>: gestión de salas, reservas con bloqueo optimista, exportación/importación CSV y eventos Socket.IO).
+    </p>
+
+    <h2>1. Arquitectura de Componentes, Props, Eventos y Estado Compartido</h2>
+    <p>
+      La interfaz separa claramente el <em>shell</em> de aplicación, las vistas enrutadas, los componentes de presentación/formulario y la capa de servicios. La comunicación sigue el patrón unidireccional <strong>props hacia abajo, eventos hacia arriba</strong>.
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 760 330" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de arquitectura de componentes">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+          </marker>
+        </defs>
+
+        <!-- Capa App Shell -->
+        <rect x="8" y="6" width="744" height="62" rx="7" fill="#ffffff" stroke="#0f766e" stroke-width="1.5" />
+        <text x="20" y="22" font-size="10" font-weight="700" fill="#0f766e">App.vue (Shell SPA/PWA · Ciclo /health, online/offline y Socket.IO)</text>
+        <rect x="20" y="30" width="225" height="30" rx="5" fill="#f0fdfa" stroke="#5eead4" />
+        <text x="132" y="44" font-size="8.5" font-weight="700" text-anchor="middle" fill="#0f172a">AppHeader.vue</text>
+        <text x="132" y="55" font-size="7.2" text-anchor="middle" fill="#475569">props: isOnline, apiHealth | emit: install</text>
+
+        <rect x="260" y="30" width="245" height="30" rx="5" fill="#fffbeb" stroke="#fcd34d" />
+        <text x="382" y="44" font-size="8.5" font-weight="700" text-anchor="middle" fill="#0f172a">OfflineBanner.vue</text>
+        <text x="382" y="55" font-size="7.2" text-anchor="middle" fill="#475569">props: servingFromCache | emit: apply-update</text>
+
+        <rect x="520" y="30" width="220" height="30" rx="5" fill="#f8fafc" stroke="#cbd5e1" />
+        <text x="630" y="44" font-size="8.5" font-weight="700" text-anchor="middle" fill="#0f172a">RouterView + ToastContainer</text>
+        <text x="630" y="55" font-size="7.2" text-anchor="middle" fill="#475569">Rutas SPA y notificaciones globales</text>
+
+        <!-- Capa Vistas -->
+        <rect x="8" y="80" width="510" height="64" rx="7" fill="#ffffff" stroke="#94a3b8" />
+        <text x="18" y="95" font-size="9.5" font-weight="700" fill="#0f172a">Vistas de Ruta (Estado local: filtros, paginación, modales, busyIds)</text>
+        <rect x="18" y="103" width="112" height="33" rx="5" fill="#f1f5f9" stroke="#cbd5e1" />
+        <text x="74" y="118" font-size="8.2" font-weight="700" text-anchor="middle" fill="#0f172a">DashboardView</text>
+        <text x="74" y="129" font-size="7.2" text-anchor="middle" fill="#475569">Ruta: /</text>
+
+        <rect x="140" y="103" width="122" height="33" rx="5" fill="#f0fdfa" stroke="#0f766e" />
+        <text x="201" y="118" font-size="8.2" font-weight="700" text-anchor="middle" fill="#0f172a">ReservasView</text>
+        <text x="201" y="129" font-size="7.2" text-anchor="middle" fill="#475569">Ruta: /reservas</text>
+
+        <rect x="272" y="103" width="122" height="33" rx="5" fill="#f1f5f9" stroke="#cbd5e1" />
+        <text x="333" y="118" font-size="8.2" font-weight="700" text-anchor="middle" fill="#0f172a">ReservaDetailView</text>
+        <text x="333" y="129" font-size="7.2" text-anchor="middle" fill="#475569">Ruta: /reservas/:id</text>
+
+        <rect x="404" y="103" width="104" height="33" rx="5" fill="#f1f5f9" stroke="#cbd5e1" />
+        <text x="456" y="118" font-size="8.2" font-weight="700" text-anchor="middle" fill="#0f172a">SalasView</text>
+        <text x="456" y="129" font-size="7.2" text-anchor="middle" fill="#475569">Ruta: /salas</text>
+
+        <!-- Estado Compartido Minimo -->
+        <rect x="530" y="80" width="222" height="64" rx="7" fill="#eff6ff" stroke="#3b82f6" />
+        <text x="641" y="95" font-size="9" font-weight="700" text-anchor="middle" fill="#1e3a8a">Estado Compartido Mínimo</text>
+        <text x="542" y="110" font-size="7.6" fill="#1e40af">• useSalas(): catálogo global de salas</text>
+        <text x="542" y="122" font-size="7.6" fill="#1e40af">• useNetworkStatus(): red, SW e instalación</text>
+        <text x="542" y="134" font-size="7.6" fill="#1e40af">• useToast(): cola global de alertas</text>
+
+        <!-- Componentes de Dominio / UI -->
+        <rect x="8" y="156" width="744" height="92" rx="7" fill="#ffffff" stroke="#94a3b8" />
+        <text x="18" y="171" font-size="9.5" font-weight="700" fill="#0f172a">Componentes Reutilizables y de Dominio (Responsabilidad Única · Claves Estables :key="item.id")</text>
+
+        <rect x="18" y="179" width="136" height="60" rx="5" fill="#f8fafc" stroke="#cbd5e1" />
+        <text x="86" y="194" font-size="8.2" font-weight="700" text-anchor="middle" fill="#0f172a">AsyncStateView</text>
+        <text x="86" y="206" font-size="7.1" text-anchor="middle" fill="#475569">loading | empty | error | ok</text>
+        <text x="86" y="218" font-size="7.1" text-anchor="middle" fill="#475569">emit: retry</text>
+        <text x="86" y="230" font-size="7.1" text-anchor="middle" fill="#475569">+ BaseModal / Pagination</text>
+
+        <rect x="164" y="179" width="136" height="60" rx="5" fill="#f8fafc" stroke="#cbd5e1" />
+        <text x="232" y="194" font-size="8.2" font-weight="700" text-anchor="middle" fill="#0f172a">ReservaFilters</text>
+        <text x="232" y="206" font-size="7.1" text-anchor="middle" fill="#475569">props: salas, filters</text>
+        <text x="232" y="218" font-size="7.1" text-anchor="middle" fill="#475569">emit: update:filters, reset</text>
+        <text x="232" y="230" font-size="7.1" text-anchor="middle" fill="#475569">Filtros sala/estado/fecha</text>
+
+        <rect x="310" y="179" width="140" height="60" rx="5" fill="#f8fafc" stroke="#cbd5e1" />
+        <text x="380" y="194" font-size="8.2" font-weight="700" text-anchor="middle" fill="#0f172a">ReservaList</text>
+        <text x="380" y="206" font-size="7.1" text-anchor="middle" fill="#475569">props: reservas, busyIds</text>
+        <text x="380" y="218" font-size="7.1" text-anchor="middle" fill="#475569">emit: view, edit, cancel, del</text>
+        <text x="380" y="230" font-size="7.1" text-anchor="middle" fill="#475569">Bloqueo mutaciones offline</text>
+
+        <rect x="460" y="179" width="140" height="60" rx="5" fill="#f8fafc" stroke="#cbd5e1" />
+        <text x="530" y="194" font-size="8.2" font-weight="700" text-anchor="middle" fill="#0f172a">ReservaForm / SalaForm</text>
+        <text x="530" y="206" font-size="7.1" text-anchor="middle" fill="#475569">props: initialValue, err</text>
+        <text x="530" y="218" font-size="7.1" text-anchor="middle" fill="#475569">emit: submit, reload-conflict</text>
+        <text x="530" y="230" font-size="7.1" text-anchor="middle" fill="#475569">Validación + v (optimista)</text>
+
+        <rect x="610" y="179" width="132" height="60" rx="5" fill="#f8fafc" stroke="#cbd5e1" />
+        <text x="676" y="194" font-size="8.2" font-weight="700" text-anchor="middle" fill="#0f172a">SalaList &amp; CsvPanel</text>
+        <text x="676" y="206" font-size="7.1" text-anchor="middle" fill="#475569">emit: edit, delete, import</text>
+        <text x="676" y="218" font-size="7.1" text-anchor="middle" fill="#475569">Exportación/Importación CSV</text>
+        <text x="676" y="230" font-size="7.1" text-anchor="middle" fill="#475569">Reporte errores por fila</text>
+
+        <!-- Capa Servicios y Red -->
+        <rect x="8" y="262" width="490" height="60" rx="7" fill="#f0fdfa" stroke="#0f766e" />
+        <text x="18" y="277" font-size="9" font-weight="700" fill="#0f766e">Capa HTTP Centralizada (src/services/)</text>
+        <text x="18" y="291" font-size="7.8" fill="#0f172a">• httpClient.js: valida response.ok, ApiError tipado, FormData, AbortController + secuencia anti-carrera</text>
+        <text x="18" y="304" font-size="7.8" fill="#0f172a">• salasService · reservasService · healthService · realtimeService (Socket.IO progresivo solo online)</text>
+
+        <rect x="510" y="262" width="242" height="60" rx="7" fill="#fef3c7" stroke="#d97706" />
+        <text x="520" y="277" font-size="9" font-weight="700" fill="#92400e">Service Worker (sw.js) → API PW2</text>
+        <text x="520" y="291" font-size="7.6" fill="#78350f">• App Shell Cache-First + Fallback SPA</text>
+        <text x="520" y="304" font-size="7.6" fill="#78350f">• API GET Network-First · Mutaciones Block</text>
+
+        <!-- Flechas -->
+        <line x1="630" y1="60" x2="300" y2="80" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)" />
+        <line x1="250" y1="144" x2="250" y2="156" stroke="#475569" stroke-width="1.2" marker-end="url(#arr)" />
+        <line x1="518" y1="112" x2="530" y2="112" stroke="#3b82f6" stroke-width="1.2" marker-end="url(#arr)" />
+        <line x1="250" y1="248" x2="250" y2="262" stroke="#0f766e" stroke-width="1.2" marker-end="url(#arr)" />
+        <line x1="498" y1="292" x2="510" y2="292" stroke="#0f766e" stroke-width="1.2" marker-end="url(#arr)" />
+      </svg>
+    </div>
+
+    <div class="two-cols">
+      <div class="mini-card">
+        <h3>Estado Compartido vs. Estado Local</h3>
+        <ul>
+          <li><strong>Compartido mínimo:</strong> <code>useSalas</code> (catálogo requerido en 4 vistas/componentes), <code>useNetworkStatus</code> (red/PWA) y <code>useToast</code> (alertas).</li>
+          <li><strong>Estrictamente local:</strong> reservas paginadas, filtros activos, borradores de formularios, modales y bloqueos por ID (<code>busyIds</code>), evitando acoplamiento entre rutas.</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h3>Navegación, Listas y Estados de UI</h3>
+        <ul>
+          <li><strong>Navegación:</strong> rutas <code>/</code>, <code>/reservas</code>, <code>/reservas/:id</code>, <code>/salas</code> y fallback 404.</li>
+          <li><strong>Claves estables:</strong> todo <code>v-for</code> usa IDs inmutables (<code>:key="reserva.id"</code>, <code>:key="sala.id"</code>).</li>
+          <li><strong>Estados:</strong> <code>AsyncStateView</code> renderiza <em>loading</em> (esqueleto), <em>empty</em>, <em>error</em> (código + reintento) y <em>success</em>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <footer class="footer-note">
+      <span>ReservaFlow · Arquitectura SPA/PWA (Vue 3)</span>
+      <span>Página 1 de 2</span>
+    </footer>
+  </div>
+
+  <!-- PÁGINA 2 -->
+  <div class="sheet">
+    <header class="doc-header">
+      <div>
+        <h1>Estrategia de API, Concurrencia y Caché Offline Segura</h1>
+        <p class="doc-subtitle">Integración con API REST PW2, control de condiciones de carrera y PWA</p>
+      </div>
+      <div class="doc-meta">
+        <strong>ReservaFlow</strong><br />
+        Página 2 de 2
+      </div>
+    </header>
+
+    <h2>2. Servicio HTTP Centralizado y Prevención de Condiciones de Carrera</h2>
+    <p>
+      El módulo <code>src/services/httpClient.js</code> centraliza el acceso HTTP mediante una única función <code>request(path, options)</code> consumida por adaptadores de dominio (<code>salasService</code>, <code>reservasService</code>, <code>healthService</code>). Ningún componente ejecuta <code>fetch</code> directamente.
+    </p>
+    <ul>
+      <li><strong>Validación obligatoria de <code>response.ok</code> y mapeo uniforme de errores:</strong> si <code>!response.ok</code>, se inspecciona el sobre estándar de PW2 (<code>{ error: { status, code, message, details } }</code>) y se lanza un <code>ApiError</code> tipado. La utilidad <code>formatApiError()</code> traduce códigos de negocio como <code>400 VALIDACION</code>, <code>409 RESERVA_SOLAPADA</code> (listando conflictos), <code>409 CONFLICTO_VERSION</code>, <code>409 RECURSO_REFERENCIADO</code> y <code>422 CAPACIDAD_EXCEDIDA</code>. Soporta respuestas vacías <code>204 No Content</code> y subidas <code>FormData</code> (importación CSV) sin forzar <code>Content-Type</code>.</li>
+      <li><strong>Cancelación con <code>AbortController</code> + guardia secuencial (<code>createLatestRequest()</code>):</strong> ante ráfagas de cambios de filtros, paginación o navegación rápida entre <code>/reservas/:id</code>, cada nueva consulta invoca <code>controller.abort()</code> sobre la petición anterior en curso y asigna un número de secuencia monotónico (<code>seq</code>). Si una promesa previa se resuelve en paralelo al aborto, el comparador <code>mySeq !== seq</code> descarta la respuesta obsoleta (<em>stale</em>) y evita sobrescribir el estado vigente. Asimismo, <code>onUnmounted()</code> aborta lecturas activas al abandonar una vista.</li>
+      <li><strong>Control de concurrencia en mutaciones y bloqueo optimista:</strong> los formularios y botones por fila (<code>busyIds</code>) impiden envíos concurrentes por doble clic. Las actualizaciones <code>PUT</code>/<code>PATCH</code> envían el campo <code>version</code> exigido por PW2; si otro cliente modificó el registro (<code>409 CONFLICTO_VERSION</code>), el formulario ofrece recargar la versión actual sin pérdida silenciosa de datos.</li>
+    </ul>
+
+    <h2>3. Manifiesto PWA, Service Worker y Estrategia de Caché Segura</h2>
+    <p>
+      La instalabilidad se habilita en <code>public/manifest.webmanifest</code> (<code>display: "standalone"</code>, <code>start_url: "/"</code>, iconos PNG 192×192, 512×512 y <em>maskable</em>, además de accesos directos a Reservas y Salas) junto al flujo controlado de <code>beforeinstallprompt</code> y notificación de nueva versión del Service Worker (<code>SKIP_WAITING</code>). Al compilar (<code>vite build</code>), un plugin en <code>vite.config.js</code> inyecta en <code>dist/sw.js</code> el listado exacto de activos con hash generados.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">Tipo de Recurso</th>
+          <th style="width: 22%;">Estrategia / Almacén</th>
+          <th style="width: 54%;">Comportamiento Offline y Controles de Seguridad</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>App Shell y Activos</strong><br /><code>index.html</code>, JS/CSS hash, iconos, manifest</td>
+          <td>Precarga en <code>install</code> +<br /><code>Cache-First</code><br />(<code>app-shell-v-*</code>)</td>
+          <td>Garantiza arranque instantáneo offline. En <code>activate</code> se eliminan versiones antiguas y se toma control con <code>clients.claim()</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Navegación SPA</strong><br /><code>request.mode === 'navigate'</code></td>
+          <td><code>Network-First</code> con<br />fallback a <code>/index.html</code></td>
+          <td>Permite recargar o abrir enlaces profundos (<code>/reservas</code>, <code>/salas</code>, <code>/reservas/1</code>) sin conexión.</td>
+        </tr>
+        <tr>
+          <td><strong>Lecturas API Seguras</strong><br /><code>GET /api/salas</code>, <code>/api/reservas</code></td>
+          <td><code>Network-First</code><br />(<code>api-read-v1</code>, máx. 30 entradas)</td>
+          <td>Online almacena copia con marca <code>X-Cached-At</code>. Offline devuelve caché con cabecera <code>X-From-Cache: true</code> para activar el banner de <em>solo lectura</em>; sin copia previa responde <code>503 OFFLINE_SIN_CACHE</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>Mutaciones API</strong><br /><code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code></td>
+          <td><code>Network-Only</code> +<br />Invalidación de caché</td>
+          <td>Si una mutación online responde <code>ok</code>, purga <code>api-read-v1</code> para evitar listas obsoletas. <strong>Offline se bloquean tanto en la UI como en el SW</strong> (<code>503 OFFLINE_MUTACION_BLOQUEADA</code>): nunca se simulan éxitos locales que romperían <code>version</code> o crearían reservas solapadas.</td>
+        </tr>
+        <tr>
+          <td><strong>Rutas Sensibles / Tiempo Real</strong><br /><code>/health</code>, <code>/socket.io</code>, <code>/exportar</code>, <code>Authorization</code></td>
+          <td>Excluidas de caché<br />(Bypass / <code>Network-Only</code>)</td>
+          <td><code>/health</code> refleja disponibilidad real; peticiones con cabecera <code>Authorization</code>, descargas CSV y canales Socket.IO nunca se almacenan en <code>CacheStorage</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <strong>Principio de experiencia offline limitada y segura:</strong> cuando <code>navigator.onLine === false</code> o la respuesta proviene de caché, la interfaz deshabilita controles de escritura y advierte explícitamente que los datos son de solo lectura. Así se protege la integridad transaccional de PW2 (solapamientos de sala, capacidad y bloqueo optimista por versión) frente a ediciones divergentes sin conexión.
+    </div>
+
+    <h2>4. Verificación Automatizada y Entregables</h2>
+    <p>
+      La suite en <code>tests/</code> (<strong>Vitest + @vue/test-utils + happy-dom</strong>) valida 13 pruebas unitarias y de componentes: validación de <code>response.ok</code> y <code>ApiError</code>, cancelación de condiciones de carrera con <code>AbortController</code>, reglas de negocio en formularios y bloqueo de acciones offline en componentes. El comando <code>npm run dev:full</code> inicia conjuntamente la API compatible PW2 (puerto <code>3000</code>) y la SPA/PWA (puerto <code>5173</code>).
+    </p>
+
+    <footer class="footer-note">
+      <span>Repositorio: SPA/PWA Vue 3 + Runner API PW2</span>
+      <span>Página 2 de 2</span>
+    </footer>
+  </div>
+</body>
+</html>

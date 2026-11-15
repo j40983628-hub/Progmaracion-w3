@@ -1,0 +1,126 @@
+'use strict';
+
+const config = require('./src/config');
+const { crearServidor } = require('./src/servidor');
+const { crearMemoryStore } = require('./src/repositories/memory');
+
+const formatearFechaLocal = (fecha) => {
+  const pad = (n) => String(n).padStart(2, '0');
+  return (
+    `${fecha.getFullYear()}-${pad(fecha.getMonth() + 1)}-${pad(fecha.getDate())}` +
+    `T${pad(fecha.getHours())}:${pad(fecha.getMinutes())}:00`
+  );
+};
+
+const sumarHoras = (base, horas) => {
+  const d = new Date(base.getTime());
+  d.setHours(d.getHours() + horas, 0, 0, 0);
+  return formatearFechaLocal(d);
+};
+
+/**
+ * Carga en el store en memoria las mismas salas semilla de db/schema.sql
+ * junto con reservas iniciales para demostración inmediata sin MariaDB.
+ */
+const sembrarMemoria = async (store) => {
+  const andes = await store.salas.insertar({
+    nombre: 'Sala Andes',
+    capacidad: 10,
+    ubicacion: 'Bloque A - Piso 1',
+  });
+  const pacifico = await store.salas.insertar({
+    nombre: 'Sala Pacífico',
+    capacidad: 25,
+    ubicacion: 'Bloque A - Piso 2',
+  });
+  const auditorio = await store.salas.insertar({
+    nombre: 'Auditorio',
+    capacidad: 120,
+    ubicacion: 'Bloque B - Planta baja',
+  });
+
+  const hoy = new Date();
+  const manana = new Date(hoy.getTime() + 86_400_000);
+  const pasado = new Date(hoy.getTime() + 2 * 86_400_000);
+
+  const hoyBase = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate(), 9, 0, 0);
+  const mananaBase = new Date(manana.getFullYear(), manana.getMonth(), manana.getDate(), 10, 0, 0);
+  const pasadoBase = new Date(pasado.getFullYear(), pasado.getMonth(), pasado.getDate(), 14, 0, 0);
+
+  await store.reservas.insertar({
+    salaId: andes.id,
+    responsable: 'Ana Pérez',
+    motivo: 'Planificación sprint semanal',
+    inicio: sumarHoras(hoyBase, 0),
+    fin: sumarHoras(hoyBase, 2),
+    asistentes: 6,
+    estado: 'confirmada',
+  });
+
+  await store.reservas.insertar({
+    salaId: pacifico.id,
+    responsable: 'Carlos Méndez',
+    motivo: 'Revisión de arquitectura SPA/PWA',
+    inicio: sumarHoras(mananaBase, 0),
+    fin: sumarHoras(mananaBase, 2),
+    asistentes: 14,
+    estado: 'confirmada',
+  });
+
+  await store.reservas.insertar({
+    salaId: auditorio.id,
+    responsable: 'Dra. Lucía Torres',
+    motivo: 'Seminario de Ingeniería Web',
+    inicio: sumarHoras(pasadoBase, 0),
+    fin: sumarHoras(pasadoBase, 3),
+    asistentes: 85,
+    estado: 'confirmada',
+  });
+
+  await store.reservas.insertar({
+    salaId: andes.id,
+    responsable: 'Mateo Rojas',
+    motivo: 'Sesión cancelada por reprogramación',
+    inicio: sumarHoras(mananaBase, 4),
+    fin: sumarHoras(mananaBase, 5),
+    asistentes: 4,
+    estado: 'cancelada',
+  });
+};
+
+const iniciar = async () => {
+  const modo = (process.env.STORAGE_MODE || 'memory').toLowerCase();
+  let store;
+
+  if (modo === 'mariadb') {
+    const { crearPool, crearMariaDbStore } = require('./src/repositories/mariadb');
+    store = crearMariaDbStore(crearPool(config.db));
+    await store.ping();
+  } else {
+    store = crearMemoryStore();
+    await sembrarMemoria(store);
+  }
+
+  const { servidor, io } = crearServidor({ store, corsOrigin: config.corsOrigin });
+
+  servidor.listen(config.puerto, () => {
+    console.log(`[PW2 API] Escuchando en http://localhost:${config.puerto} (modo: ${modo})`);
+  });
+
+  const apagar = async (senal) => {
+    console.log(`\n[PW2 API] ${senal} recibido, cerrando...`);
+    io.close();
+    servidor.close(async () => {
+      await store.cerrar();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGINT', apagar);
+  process.on('SIGTERM', apagar);
+};
+
+iniciar().catch((error) => {
+  console.error('[PW2 API] Error al iniciar:', error.message);
+  process.exit(1);
+});

@@ -1,0 +1,54 @@
+{
+  "id": "/",
+  "name": "ReservaFlow · Gestión de Salas y Reservas",
+  "short_name": "ReservaFlow",
+  "description": "Aplicación SPA/PWA en Vue 3 para gestión de salas, reservas y consulta offline segura.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f766e",
+  "background_color": "#f8fafc",
+  "categories": ["productivity", "business"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ver Reservas",
+      "short_name": "Reservas",
+      "description": "Ir al listado y filtros de reservas",
+      "url": "/reservas"
+    },
+    {
+      "name": "Catálogo de Salas",
+      "short_name": "Salas",
+      "description": "Administrar salas disponibles",
+      "url": "/salas"
+    }
+  ]
+}
