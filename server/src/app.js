@@ -26,6 +26,18 @@ const crearApp = ({ store, notificador, logger = console, corsOrigin = '*' }) =>
   app.use(express.json({ limit: '100kb' }));
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
+  app.get('/', (req, res) => {
+    res.json({
+      data: {
+        servicio: 'API de Reservas de Salas (PW2)',
+        estado: 'activo',
+        endpoints: ['/health', '/api/salas', '/api/reservas'],
+        frontendDev: 'http://localhost:5173',
+        frontendPwa: 'http://localhost:4173',
+      },
+    });
+  });
+
   app.get('/health', async (req, res) => {
     try {
       await store.ping();
