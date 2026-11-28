@@ -1,0 +1,48 @@
+name: CI/CD · Pruebas, Build, Auditoría de Secretos y Despliegue
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify-build-and-perf:
+    name: Pruebas, Build PWA y Benchmark
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependencias Frontend y Backend
+        run: |
+          npm ci
+          npm --prefix server ci
+
+      - name: Ejecutar pruebas unitarias y de componentes (Vitest)
+        run: npm test
+
+      - name: Construir artefacto de producción PWA (Vite)
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '' }}
+        run: npm run build
+
+      - name: Verificar salud, cabeceras de seguridad, CORS y ausencia de secretos
+        run: npm run verify:deploy
+
+      - name: Ejecutar pruebas de rendimiento (latencia p95 y throughput)
+        run: npm run perf:test
+
+      - name: Publicar artefacto dist/ para despliegue o reversión (Rollback)
+        uses: actions/upload-artifact@v4
+        with:
+          name: reservaflow-pwa-dist-${{ github.sha }}
+          path: dist/
+          retention-days: 14

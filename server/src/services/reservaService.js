@@ -131,10 +131,10 @@ const crearReservaService = ({ store, notificador }) => {
     if (entradas.length > MAX_FILAS_IMPORTACION) {
       throw new ValidationError([{ campo: 'archivo', mensaje: `máximo ${MAX_FILAS_IMPORTACION} filas` }]);
     }
-    const resultados = await entradas.reduce(
-      async (acumulado, entrada) => [...(await acumulado), await importarFila(entrada)],
-      Promise.resolve([]),
-    );
+    const resultados = [];
+    for (const entrada of entradas) {
+      resultados.push(await importarFila(entrada));
+    }
     const creadas = resultados.filter((r) => r.ok).map((r) => r.reserva);
     const errores = resultados.filter((r) => !r.ok).map(({ fila, error }) => ({ fila, ...error }));
     const resumen = { total: entradas.length, creadas: creadas.length, fallidas: errores.length };

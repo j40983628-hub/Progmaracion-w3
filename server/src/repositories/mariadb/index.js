@@ -4,14 +4,17 @@ const mariadb = require('mariadb');
 const { crearSalaRepository } = require('./salaRepository');
 const { crearReservaRepository } = require('./reservaRepository');
 
-const crearPool = (config) =>
-  mariadb.createPool({
-    ...config,
+const crearPool = (config) => {
+  const { ssl, ...resto } = config;
+  return mariadb.createPool({
+    ...resto,
+    ...(ssl ? { ssl } : {}),
     dateStrings: true, // DATETIME como texto: evita conversiones de zona horaria
     insertIdAsNumber: true,
     bigIntAsNumber: true,
     decimalAsNumber: true,
   });
+};
 
 const crearRepositorios = (db) => Object.freeze({ salas: crearSalaRepository(db), reservas: crearReservaRepository(db) });
 

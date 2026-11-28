@@ -23,14 +23,29 @@ const { salas, cargarSalas } = useSalas();
 const { isOnline } = useNetworkStatus();
 const toast = useToast();
 
-const filters = reactive({
-  salaId: typeof route.query.salaId === 'string' ? route.query.salaId : '',
-  estado: typeof route.query.estado === 'string' ? route.query.estado : '',
-  desde: '',
-  hasta: '',
-  pagina: 1,
-  limite: 10,
+const VALID_LIMITS = [5, 10, 20, 50];
+
+const parseQueryFilters = (query = {}) => ({
+  salaId: typeof query.salaId === 'string' ? query.salaId : '',
+  estado: typeof query.estado === 'string' ? query.estado : '',
+  desde: typeof query.desde === 'string' ? query.desde : '',
+  hasta: typeof query.hasta === 'string' ? query.hasta : '',
+  pagina: Number.isInteger(Number(query.pagina)) && Number(query.pagina) > 0 ? Number(query.pagina) : 1,
+  limite: VALID_LIMITS.includes(Number(query.limite)) ? Number(query.limite) : 10,
 });
+
+const filters = reactive(parseQueryFilters(route.query));
+
+const syncFiltersToUrl = () => {
+  const nextQuery = {};
+  if (filters.salaId) nextQuery.salaId = String(filters.salaId);
+  if (filters.estado) nextQuery.estado = String(filters.estado);
+  if (filters.desde) nextQuery.desde = String(filters.desde);
+  if (filters.hasta) nextQuery.hasta = String(filters.hasta);
+  if (filters.pagina > 1) nextQuery.pagina = String(filters.pagina);
+  if (filters.limite !== 10) nextQuery.limite = String(filters.limite);
+  router.replace({ query: nextQuery }).catch(() => {});
+};
 
 const reservasOp = useAsyncOperation({
   isEmpty: (data) => !Array.isArray(data) || data.length === 0,
@@ -81,6 +96,7 @@ const cargarReservas = async () => {
 
 const onUpdateFilters = (next) => {
   Object.assign(filters, next);
+  syncFiltersToUrl();
   cargarReservas();
 };
 
@@ -91,11 +107,13 @@ const onResetFilters = () => {
   filters.hasta = '';
   filters.pagina = 1;
   filters.limite = 10;
+  syncFiltersToUrl();
   cargarReservas();
 };
 
 const onChangePage = (page) => {
   filters.pagina = page;
+  syncFiltersToUrl();
   cargarReservas();
 };
 
@@ -214,12 +232,12 @@ const handleImportCsv = async (file) => {
 };
 
 watch(
-  () => route.query.salaId,
-  (nextSalaId) => {
-    const normalized = typeof nextSalaId === 'string' ? nextSalaId : '';
-    if (normalized !== filters.salaId) {
-      filters.salaId = normalized;
-      filters.pagina = 1;
+  () => route.query,
+  (nextQuery) => {
+    const parsed = parseQueryFilters(nextQuery);
+    const changed = Object.keys(parsed).some((k) => filters[k] !== parsed[k]);
+    if (changed) {
+      Object.assign(filters, parsed);
       cargarReservas();
     }
   },

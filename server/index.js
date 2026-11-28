@@ -89,7 +89,7 @@ const sembrarMemoria = async (store) => {
 };
 
 const iniciar = async () => {
-  const modo = (process.env.STORAGE_MODE || 'memory').toLowerCase();
+  const modo = config.storageMode;
   let store;
 
   if (modo === 'mariadb') {
@@ -101,10 +101,18 @@ const iniciar = async () => {
     await sembrarMemoria(store);
   }
 
-  const { servidor, io } = crearServidor({ store, corsOrigin: config.corsOrigin });
+  const { servidor, io } = crearServidor({
+    store,
+    corsOrigin: config.corsOrigin,
+    trustProxy: config.trustProxy,
+    forceHttps: config.forceHttps,
+    logFormat: config.logFormat,
+  });
 
-  servidor.listen(config.puerto, () => {
-    console.log(`[PW2 API] Escuchando en http://localhost:${config.puerto} (modo: ${modo})`);
+  servidor.listen(config.puerto, config.host, () => {
+    console.log(
+      `[PW2/PW4 API] Escuchando en http://${config.host}:${config.puerto} (modo: ${modo}, entorno: ${config.entorno})`,
+    );
   });
 
   const apagar = async (senal) => {

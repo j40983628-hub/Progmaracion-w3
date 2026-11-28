@@ -59,4 +59,17 @@ describe('validators', () => {
     expect(res.ok).toBe(false);
     expect(res.errores.asistentes).toContain('10 personas');
   });
+
+  it('rechaza fechas inexistentes en el calendario o con formato no canónico', () => {
+    const fechaImposible = validarReservaCliente({
+      salaId: 1,
+      responsable: 'Ana Pérez',
+      inicio: '2026-02-30T09:00',
+      fin: '2026-02-30T10:00',
+      asistentes: 3,
+    });
+    expect(fechaImposible.ok).toBe(false);
+    expect(fechaImposible.errores.inicio).toMatch(/inválido/i);
+    expect(fechaImposible.errores.fin).toMatch(/inválido/i);
+  });
 });

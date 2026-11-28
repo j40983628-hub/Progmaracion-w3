@@ -1,7 +1,12 @@
 node_modules/
 dist/
 .env
-.env.local
+.env.*
+!.env.example
+!server/.env.example
 *.log
 .DS_Store
 coverage/
+backups/
+*.sql.gz
+*.dump

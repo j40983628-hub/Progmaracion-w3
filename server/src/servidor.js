@@ -6,10 +6,10 @@ const { crearApp } = require('./app');
 const { crearNotificador, configurarSocket } = require('./realtime/notificador');
 
 /** Ensambla servidor HTTP + Socket.IO + Express sobre un store dado. */
-const crearServidor = ({ store, logger = console, corsOrigin = '*' }) => {
+const crearServidor = ({ store, logger = console, corsOrigin = '*', trustProxy = false, forceHttps = false, logFormat = 'dev' }) => {
   const io = new Server({ cors: { origin: corsOrigin } });
   configurarSocket(io, logger);
-  const app = crearApp({ store, notificador: crearNotificador(io), logger, corsOrigin });
+  const app = crearApp({ store, notificador: crearNotificador(io), logger, corsOrigin, trustProxy, forceHttps, logFormat });
   const servidor = http.createServer(app);
   io.attach(servidor);
   return { servidor, io, app };

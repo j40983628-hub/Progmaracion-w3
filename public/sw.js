@@ -178,18 +178,17 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Solo interceptar HTTP(S) del mismo origen; nunca WebSocket/Socket.IO ni peticiones externas.
-  if (url.origin !== self.location.origin) return;
+  // Solo interceptar HTTP(S); nunca WebSocket/Socket.IO.
   if (!url.protocol.startsWith('http')) return;
   if (url.pathname.startsWith('/socket.io')) return;
 
   // Seguridad: nunca cachear ni interceptar peticiones con credenciales Authorization explícitas.
   if (request.headers.has('Authorization')) return;
 
-  // Chequeo de salud: siempre directo a red para reflejar el estado real del servidor.
-  if (url.pathname === '/health') return;
+  // Chequeo de salud y métricas: siempre directo a red para reflejar el estado real del servidor.
+  if (url.pathname === '/health' || url.pathname === '/metrics') return;
 
-  // Rutas /api/*
+  // Rutas /api/* (soporta mismo origen o API desplegada en dominio externo Render/Railway via VITE_API_BASE_URL)
   if (url.pathname.startsWith('/api/')) {
     if (request.method !== 'GET') {
       event.respondWith(manejarMutacionApi(request));
@@ -202,6 +201,9 @@ self.addEventListener('fetch', (event) => {
     // Descargas CSV u otros endpoints no cacheables: directo a red.
     return;
   }
+
+  // Navegación y activos estáticos: únicamente del mismo origen del Frontend.
+  if (url.origin !== self.location.origin) return;
 
   // Navegaciones SPA (History API fallback offline).
   if (request.mode === 'navigate') {

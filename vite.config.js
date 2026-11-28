@@ -69,6 +69,21 @@ export default defineConfig(({ mode }) => {
         '@': path.resolve(__dirname, 'src'),
       },
     },
+    build: {
+      sourcemap: false,
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/socket.io-client') || id.includes('node_modules/engine.io-client')) {
+              return 'vendor-realtime';
+            }
+            if (id.includes('node_modules/vue') || id.includes('node_modules/@vue')) {
+              return 'vendor-vue';
+            }
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       proxy: {

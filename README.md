@@ -1,86 +1,111 @@
-# ReservaFlow · Aplicación SPA/PWA en Vue 3 (PW3)
+# ReservaFlow · Aplicación SPA/PWA en Vue 3 + API REST/Socket.IO + MariaDB (PW3 / PW4)
 
-Aplicación de una sola página (**SPA**) y Aplicación Web Progresiva (**PWA**) construida con **Vue 3**, **Vite** y **Vue Router 4**, diseñada para consumir la **API de Reservas de Salas** desarrollada en la unidad anterior ([`PW2`](https://github.com/j40983628-hub/PW2.git)).
+Solución web completa compuesta por **Front-end SPA/PWA** (**Vue 3**, **Vite**, **Vue Router 4**, **Service Worker**), **Back-end API REST + Tiempo Real** (**Node.js**, **Express 5**, **Socket.IO**) y **Base de Datos Relacional** (**MariaDB 10.6+** con soporte de modo memoria para pruebas y desarrollo), preparada para **despliegue integral en producción (PW4)**.
 
 ---
 
-## 1. Requisitos e instalación
+## 1. Requisitos e Instalación
 
-- **Node.js** ≥ 18 (probado con Node v23)
-- **API PW2**: puede ejecutarse conectada al repositorio original de `PW2` (MariaDB en `http://localhost:3000`) o mediante el entorno compatible incluido en `server/` (modo memoria con datos semilla o modo MariaDB).
+- **Node.js** ≥ 18 (probado en Node v20 y v23)
+- **MariaDB** ≥ 10.6 (en producción: Aiven / Railway / Clever Cloud; en desarrollo local también incluye modo en memoria con datos semilla sin requerir MariaDB).
 
 ```bash
-# Instalar dependencias del frontend Vue 3
+# 1. Instalar dependencias del Frontend (raíz)
 npm install
 
-# Instalar dependencias de la API incluida en server/ (opcional si ya corres PW2 externo)
+# 2. Instalar dependencias del Backend (server/)
 npm --prefix server install
 ```
 
 ---
 
-## 2. Ejecución (Demostración funcional)
+## 2. Flujo Reproducible de Pruebas, Build, Verificación y Rendimiento (PW4)
 
-### Opción A: Arranque integrado en un solo comando (API PW2 en memoria + Frontend Vue 3)
-Ideal para demostraciones rápidas sin necesidad de levantar MariaDB:
+```bash
+# 1. Ejecutar las 17 pruebas automatizadas (4 suites: validadores, httpClient, componentes Vue y producción)
+npm test
+
+# 2. Construir el artefacto de producción PWA en dist/ (con división de chunks e inyección SHA-256 en dist/sw.js)
+npm run build
+
+# 3. Ejecutar smoke tests de despliegue (verifica /health, /metrics, HSTS, CORS lista blanca, X-Request-Id y ausencia de secretos)
+npm run verify:deploy
+
+# 4. Ejecutar benchmark de rendimiento y concurrencia (latencia p50/p95/p99, throughput req/s, colisión 20x POST y lote CSV)
+npm run perf:test
+
+# 5. Generar respaldo lógico SQL y verificar su integridad criptográfica SHA-256
+npm run db:backup
+npm run db:verify-backup
+```
+
+---
+
+## 3. Ejecución Local
+
+### Opción A: Arranque integrado en un solo comando (API en memoria + Frontend Vue 3)
 ```bash
 npm run dev:full
 ```
 - **Frontend SPA/PWA**: `http://localhost:5173`
-- **API PW2 (modo memoria con datos semilla)**: `http://localhost:3000`
+- **API REST / Socket.IO**: `http://localhost:3000` (`GET /health`, `GET /metrics`, `/api/salas`, `/api/reservas`)
 
-### Opción B: Conectar con el repositorio PW2 externo (MariaDB)
-1. Inicie su servidor `PW2` en `http://localhost:3000` (`npm start` dentro del proyecto `PW2`, o `npm run api:mariadb` si configura `.env`).
-2. Inicie el frontend:
-   ```bash
-   npm run dev
-   ```
-   El proxy configurado en `vite.config.js` redirige `/api`, `/health` y `/socket.io` hacia `VITE_API_PROXY_TARGET` (por defecto `http://localhost:3000`).
-
-### Opción C: Probar instalación PWA y modo offline real (build de producción)
-Los Service Workers y el precaching completo de activos con hash de producción se verifican sobre el build compilado:
+### Opción B: Vista previa del Build de Producción PWA (Modo Offline y Service Worker real)
 ```bash
-npm run api        # Terminal 1: API PW2 en http://localhost:3000
-npm run build      # Compila dist/ e inyecta el manifiesto exacto en dist/sw.js
-npm run preview    # Terminal 2: sirve la PWA en http://localhost:4173
+npm run api        # Terminal 1: API en http://localhost:3000
+npm run build      # Compila dist/ con chunks vendor-vue, vendor-realtime e inyecta activos en dist/sw.js
+npm run preview    # Terminal 2: sirve la PWA compilada en http://localhost:4173
 ```
 
 ---
 
-## 3. Pruebas automatizadas
+## 4. Guía de Despliegue en Producción (Internet)
 
-```bash
-npm test
-```
-Cubre:
-- Validación explícita de `response.ok`, manejo de `204 No Content`, carga `FormData` y traducción de errores uniformes PW2 (`ApiError`).
-- Prevención de condiciones de carrera mediante `AbortController` (`createLatestRequest()`).
-- Reglas de validación en cliente equivalentes al dominio de `PW2`.
-- Estados de interfaz (`loading`, `empty`, `error`, `success`), props/eventos de componentes y bloqueo de mutaciones offline.
+### Paso 1: Aprovisionar la Base de Datos MariaDB (Aiven / Railway / Clever Cloud)
+1. Cree una instancia MariaDB en su proveedor cloud y copie la cadena de conexión TLS (`DATABASE_URL`).
+2. Ejecute el esquema inicial y el script de **mínimo privilegio** (reemplazando las contraseñas por valores seguros de su gestor de secretos):
+   - Esquema y tablas: [`server/db/schema.sql`](server/db/schema.sql)
+   - Usuario de aplicación (`reservas_app` con solo `SELECT, INSERT, UPDATE, DELETE` y máx. 20 conexiones) y usuario de respaldos (`reservas_backup`): [`server/db/provision-least-privilege.sql`](server/db/provision-least-privilege.sql)
+
+### Paso 2: Desplegar el Back-end API en Render o Railway
+El repositorio incluye [`render.yaml`](render.yaml) y [`Dockerfile`](Dockerfile) listos para producción:
+- **Directorio raíz del servicio**: `server` (o raíz usando `Dockerfile`)
+- **Comando de build**: `npm ci --omit=dev`
+- **Comando de inicio**: `node index.js`
+- **Health Check Path**: `/health`
+- **Variables de entorno en Render/Railway** (ver plantilla sin secretos en [`server/.env.example`](server/.env.example)):
+  - `NODE_ENV=production`
+  - `STORAGE_MODE=mariadb`
+  - `TRUST_PROXY=true`
+  - `LOG_FORMAT=json`
+  - `DATABASE_URL=mariadb://reservas_app:<PASSWORD>@<HOST>:<PORT>/reservas_db?ssl=true`
+  - `DB_SSL=true`
+  - `CORS_ORIGIN=https://<tu-proyecto>.vercel.app,https://<tu-proyecto>.netlify.app`
+
+### Paso 3: Desplegar el Front-end SPA/PWA en Vercel o Netlify
+El repositorio incluye [`vercel.json`](vercel.json) y [`netlify.toml`](netlify.toml) con *rewrites* SPA y cabeceras de seguridad/caché:
+- **Build Command**: `npm run build`
+- **Output Directory**: `dist`
+- **Variable de entorno en Vercel/Netlify** (ver [`.env.example`](.env.example)):
+  - `VITE_API_BASE_URL=https://<tu-api>.onrender.com`
 
 ---
 
-## 4. Arquitectura y características clave
+## 5. Estrategia de Reversión (Rollback) y Respaldos
 
-- **Rutas SPA (`vue-router`)**:
-  - `/` (`DashboardView`): KPIs de salas/reservas, agenda próxima, estado `/health` y feed Socket.IO en vivo.
-  - `/reservas` (`ReservasView`): filtros en servidor (`salaId`, `estado`, `desde`, `hasta`, `limite`), paginación, CRUD completo, manejo de **bloqueo optimista (`version` / `409 CONFLICTO_VERSION`)**, detección de solapamientos (`409 RESERVA_SOLAPADA`) y exportación/importación **CSV**.
-  - `/reservas/:id` (`ReservaDetailView`): detalle profundo por ID con edición/cancelación/eliminación directa.
-  - `/salas` (`SalasView`): catálogo CRUD de salas con manejo de `409 SALA_DUPLICADA` y `409 RECURSO_REFERENCIADO`.
-- **Estado compartido mínimo (`src/composables/`)**:
-  - Se comparte únicamente el catálogo de `salas` (`useSalas`), el estado de red/PWA (`useNetworkStatus`) y las notificaciones (`useToast`). Los listados paginados, filtros, borradores de formularios y estados de detalle permanecen locales.
-- **Servicio HTTP centralizado (`src/services/httpClient.js`)**:
-  - Ningún componente realiza llamadas `fetch` directas.
-  - Validación obligatoria de `response.ok`, cancelación de peticiones obsoletas con `AbortController` y control de concurrencia por botón/fila (`busyIds`).
-- **PWA segura (`public/manifest.webmanifest`, `public/sw.js`)**:
-  - Precarga del *App Shell* y fallback SPA offline para rutas de navegación.
-  - Caché `Network-First` limitada exclusivamente a consultas `GET` seguras (`/api/salas`, `/api/reservas`), con invalidación automática al mutar datos.
-  - **Bloqueo explícito de mutaciones offline** (`POST`, `PUT`, `PATCH`, `DELETE`, importación/exportación CSV) tanto en UI como en el Service Worker (`503 OFFLINE_MUTACION_BLOQUEADA`) para evitar corrupción de estado o conflictos de versión.
-  - Exclusión de caché para `/health`, `/socket.io/*` y cabeceras `Authorization`.
+1. **Rollback de Front-end (Vercel / Netlify):** desde el panel de *Deployments*, seleccione el despliegue estable anterior y pulse **Instant Rollback** (o despliegue el artefacto `reservaflow-pwa-dist-<sha>` guardado por GitHub Actions en [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml)).
+2. **Rollback de Back-end (Render / Railway):** si `/health` reporta `503` tras un cambio, Render/Railway mantiene activa la versión anterior; para revertir manualmente un cambio lógico, pulse **Rollback to this deploy** en el historial del servicio.
+3. **Respaldo y Restauración de Base de Datos:**
+   - Generar respaldo antes de desplegar: `npm run db:backup` (crea `backups/backup-YYYY-MM-DDTHH-mm-ss.sql` y su archivo `.sha256`).
+   - Verificar integridad antes de restaurar: `npm run db:verify-backup`.
 
 ---
 
-## 5. Documentación técnica
+## 6. Documentación e Informes Técnicos (Máx. 2 páginas)
 
-- Informe técnico (Markdown): [`docs/informe-tecnico.md`](docs/informe-tecnico.md)
-- Informe técnico imprimible (máx. 2 páginas): [`docs/informe-tecnico.html`](docs/informe-tecnico.html)
+- **Informe Técnico PW4 (Despliegue en Producción, Seguridad, Rendimiento y Plan de Mejora)**:
+  - Markdown: [`docs/informe-tecnico-pw4.md`](docs/informe-tecnico-pw4.md)
+  - HTML imprimible a PDF (2 páginas A4): [`docs/informe-tecnico-pw4.html`](docs/informe-tecnico-pw4.html)
+- **Informe Técnico PW3 (Arquitectura SPA/PWA Vue 3)**:
+  - Markdown: [`docs/informe-tecnico.md`](docs/informe-tecnico.md)
+  - HTML imprimible a PDF: [`docs/informe-tecnico.html`](docs/informe-tecnico.html)

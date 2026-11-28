@@ -1,4 +1,33 @@
 const MAX_DURATION_MS = 12 * 60 * 60 * 1000;
+const FECHA_HORA_RE = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/;
+
+const parsearFechaHoraCanonica = (texto) => {
+  if (typeof texto !== 'string') return null;
+  const m = FECHA_HORA_RE.exec(texto.trim());
+  if (!m) return null;
+  const [anioStr, mesStr, diaStr, horaStr, minStr, segStr = '00'] = m.slice(1);
+  const [anio, mes, dia, hora, minuto, segundo] = [
+    +anioStr,
+    +mesStr,
+    +diaStr,
+    +horaStr,
+    +minStr,
+    +segStr,
+  ];
+  const ms = Date.UTC(anio, mes - 1, dia, hora, minuto, segundo);
+  const d = new Date(ms);
+  if (
+    d.getUTCFullYear() !== anio ||
+    d.getUTCMonth() !== mes - 1 ||
+    d.getUTCDate() !== dia ||
+    d.getUTCHours() !== hora ||
+    d.getUTCMinutes() !== minuto ||
+    d.getUTCSeconds() !== segundo
+  ) {
+    return null;
+  }
+  return ms;
+};
 
 export const validarSalaCliente = ({ nombre, capacidad, ubicacion }) => {
   const errores = {};
@@ -58,13 +87,16 @@ export const validarReservaCliente = (
   }
 
   if (inicio && fin) {
-    const inicioMs = Date.parse(inicio);
-    const finMs = Date.parse(fin);
-    if (!Number.isFinite(inicioMs) || !Number.isFinite(finMs)) {
-      errores.fin = 'Formato de fecha y hora inválido.';
-    } else if (finMs <= inicioMs) {
+    const inicioMs = parsearFechaHoraCanonica(inicio);
+    const finMs = parsearFechaHoraCanonica(fin);
+    if (inicioMs === null) {
+      errores.inicio = 'Formato de fecha y hora inválido (YYYY-MM-DDTHH:mm).';
+    }
+    if (finMs === null) {
+      errores.fin = 'Formato de fecha y hora inválido (YYYY-MM-DDTHH:mm).';
+    } else if (inicioMs !== null && finMs <= inicioMs) {
       errores.fin = 'La fecha de fin debe ser posterior al inicio.';
-    } else if (finMs - inicioMs > MAX_DURATION_MS) {
+    } else if (inicioMs !== null && finMs - inicioMs > MAX_DURATION_MS) {
       errores.fin = 'La reserva no puede durar más de 12 horas.';
     }
   }

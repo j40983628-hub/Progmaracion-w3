@@ -1,11 +1,12 @@
 <script setup>
-import { ref, watch, onUnmounted } from 'vue';
+import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import AsyncStateView from '@/components/common/AsyncStateView.vue';
 import BaseModal from '@/components/common/BaseModal.vue';
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue';
 import ReservaForm from '@/components/reservas/ReservaForm.vue';
 import { reservasService } from '@/services/reservasService';
+import { suscribirEventos } from '@/services/realtimeService';
 import { useAsyncOperation } from '@/composables/useAsyncOperation';
 import { useSalas } from '@/composables/useSalas';
 import { useNetworkStatus } from '@/composables/useNetworkStatus';
@@ -47,8 +48,22 @@ watch(
   { immediate: true },
 );
 
+let unsubscribe = null;
+
+onMounted(() => {
+  unsubscribe = suscribirEventos((ev) => {
+    if (!ev.evento.startsWith('reserva')) return;
+    const targetId = Number(props.id);
+    const eventId = Number(ev.datos?.id);
+    if (eventId === targetId && !submitting.value && !actionBusy.value && !modalOpen.value) {
+      cargarDetalle();
+    }
+  });
+});
+
 onUnmounted(() => {
   detailOp.cancel();
+  unsubscribe?.();
 });
 
 const handleUpdate = async (payload) => {

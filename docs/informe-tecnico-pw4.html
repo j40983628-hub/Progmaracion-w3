@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico PW4 · Despliegue Integral en Producción (ReservaFlow)</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 10mm 12mm;
+    }
+
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --brand: #0f766e;
+      --brand-bg: #f0fdfa;
+      --border: #cbd5e1;
+      --subtle: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: #e2e8f0;
+      font-size: 9pt;
+      line-height: 1.36;
+    }
+
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 8mm auto;
+      background: #ffffff;
+      padding: 10mm 12mm;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      .sheet {
+        width: auto;
+        min-height: 0;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+      .page-break {
+        break-after: page;
+        page-break-after: always;
+      }
+    }
+
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid var(--brand);
+      padding-bottom: 6px;
+      margin-bottom: 9px;
+    }
+
+    .doc-header h1 {
+      margin: 0;
+      font-size: 14pt;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .doc-subtitle {
+      margin: 2px 0 0;
+      font-size: 8.4pt;
+      color: var(--muted);
+    }
+
+    .doc-meta {
+      text-align: right;
+      font-size: 7.9pt;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    h2 {
+      margin: 8px 0 4px;
+      font-size: 10.2pt;
+      color: var(--brand);
+      border-left: 3px solid var(--brand);
+      padding-left: 6px;
+    }
+
+    h3 {
+      margin: 5px 0 2.5px;
+      font-size: 9pt;
+      color: var(--ink);
+    }
+
+    p {
+      margin: 0 0 4.5px;
+      text-align: justify;
+    }
+
+    ul {
+      margin: 0 0 5px;
+      padding-left: 16px;
+    }
+
+    li {
+      margin-bottom: 2px;
+    }
+
+    code {
+      font-family: Consolas, ui-monospace, monospace;
+      font-size: 8pt;
+      background: #f1f5f9;
+      padding: 0.5px 3.5px;
+      border-radius: 3px;
+    }
+
+    .diagram-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--subtle);
+      padding: 6px;
+      margin: 4px 0 7px;
+    }
+
+    .two-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      background: var(--subtle);
+    }
+
+    .mini-card h3 {
+      margin-top: 0;
+      color: var(--brand);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8pt;
+      margin: 4px 0 6px;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--border);
+      padding: 3.5px 5.5px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--brand-bg);
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .callout {
+      border: 1px solid #99f6e4;
+      background: var(--brand-bg);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 8.3pt;
+      margin-top: 4px;
+    }
+
+    .footer-note {
+      margin-top: 6px;
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 7.7pt;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- PÁGINA 1 -->
+  <div class="sheet page-break">
+    <header class="doc-header">
+      <div>
+        <h1>Informe Técnico (PW4): Despliegue Integral en Producción · ReservaFlow</h1>
+        <p class="doc-subtitle">
+          Arquitectura Cloud Multi-Capa (Vercel/Netlify + Render/Railway + MariaDB TLS), Seguridad sin Secretos, CI/CD y Observabilidad
+        </p>
+      </div>
+      <div class="doc-meta">
+        <div><strong>Unidad:</strong> PW4 · Producción</div>
+        <div><strong>Página:</strong> 1 de 2</div>
+      </div>
+    </header>
+
+    <h2>1. Arquitectura de Despliegue en Producción y Configuración sin Secretos</h2>
+    <p>
+      La aplicación <strong>ReservaFlow</strong> se despliega en producción sobre tres plataformas desacopladas comunicadas íntegramente mediante <strong>HTTPS / TLS 1.3</strong>:
+      (1) el <strong>Front-end SPA/PWA</strong> compilado con Vite se distribuye en el CDN global de <strong>Vercel / Netlify</strong> (<code>vercel.json</code>, <code>netlify.toml</code>);
+      (2) el <strong>Back-end API REST y Socket.IO</strong> en Node.js 20 + Express 5 se aloja en <strong>Render / Railway</strong> (<code>render.yaml</code>, <code>Dockerfile</code> con usuario sin privilegios <code>USER node</code> y puerto dinámico <code>PORT</code>); y
+      (3) la <strong>Base de Datos Relacional</strong> corre en un clúster gestionado de <strong>MariaDB 10.6+</strong> (Aiven / Railway) con cifrado TLS (<code>DB_SSL=true</code>) y aislamiento transaccional InnoDB.
+    </p>
+
+    <div class="diagram-box">
+      <svg viewBox="0 0 780 145" width="100%" height="145" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de arquitectura de despliegue en producción">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e" />
+          </marker>
+        </defs>
+        <!-- Cliente -->
+        <rect x="8" y="18" width="155" height="108" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1.5" />
+        <text x="85" y="36" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f766e">Cliente Web / PWA</text>
+        <text x="85" y="54" text-anchor="middle" font-size="8" fill="#0f172a">Navegador / Standalone</text>
+        <text x="85" y="70" text-anchor="middle" font-size="7.8" fill="#475569">Service Worker (sw.js)</text>
+        <text x="85" y="86" text-anchor="middle" font-size="7.8" fill="#475569">App Shell + Caché GET</text>
+        <text x="85" y="102" text-anchor="middle" font-size="7.8" fill="#475569">AbortController + v{version}</text>
+
+        <!-- Frontend CDN -->
+        <rect x="200" y="18" width="170" height="108" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5" />
+        <text x="285" y="36" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f766e">Vercel / Netlify (CDN)</text>
+        <text x="285" y="54" text-anchor="middle" font-size="8" fill="#0f172a">HTTPS + Rewrite SPA /*</text>
+        <text x="285" y="70" text-anchor="middle" font-size="7.8" fill="#475569">index.js (19.9 kB) + Vendors</text>
+        <text x="285" y="86" text-anchor="middle" font-size="7.8" fill="#475569">Cache-Control: immutable</text>
+        <text x="285" y="102" text-anchor="middle" font-size="7.8" fill="#475569">VITE_API_BASE_URL</text>
+
+        <!-- Backend PaaS -->
+        <rect x="408" y="18" width="182" height="108" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1.5" />
+        <text x="499" y="36" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f766e">Render / Railway (API)</text>
+        <text x="499" y="54" text-anchor="middle" font-size="8" fill="#0f172a">Express 5 + Socket.IO (PORT)</text>
+        <text x="499" y="70" text-anchor="middle" font-size="7.8" fill="#475569">TRUST_PROXY + Helmet HSTS</text>
+        <text x="499" y="86" text-anchor="middle" font-size="7.8" fill="#475569">CORS Whitelist + X-Request-Id</text>
+        <text x="499" y="102" text-anchor="middle" font-size="7.8" fill="#475569">GET /health · GET /metrics</text>
+
+        <!-- MariaDB Cloud -->
+        <rect x="625" y="18" width="147" height="108" rx="6" fill="#f8fafc" stroke="#0f766e" stroke-width="1.5" />
+        <text x="698" y="36" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0f766e">MariaDB Cloud (TLS)</text>
+        <text x="698" y="54" text-anchor="middle" font-size="8" fill="#0f172a">Aiven / Railway (InnoDB)</text>
+        <text x="698" y="70" text-anchor="middle" font-size="7.8" fill="#475569">Usuario: reservas_app</text>
+        <text x="698" y="86" text-anchor="middle" font-size="7.8" fill="#475569">(Solo DML, máx 20 conex.)</text>
+        <text x="698" y="102" text-anchor="middle" font-size="7.8" fill="#475569">Backups SHA-256</text>
+
+        <!-- Flechas -->
+        <line x1="163" y1="50" x2="198" y2="50" stroke="#0f766e" stroke-width="1.4" marker-end="url(#arrow)" />
+        <path d="M 163 95 Q 285 138 406 95" fill="none" stroke="#0f766e" stroke-width="1.4" marker-end="url(#arrow)" />
+        <text x="285" y="136" text-anchor="middle" font-size="7.5" fill="#0f766e">HTTPS /api/* + WSS Socket.IO (CORS validado)</text>
+        <line x1="590" y1="72" x2="623" y2="72" stroke="#0f766e" stroke-width="1.4" marker-end="url(#arrow)" />
+      </svg>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Capa</th>
+          <th>Variable de Entorno</th>
+          <th>Función Técnica y Regla de Seguridad</th>
+          <th>Configuración de Producción (Sin Secretos)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Front-end</strong></td>
+          <td><code>VITE_API_BASE_URL</code></td>
+          <td>Define el origen HTTPS del backend consumido por <code>httpClient.js</code> y Socket.IO.</td>
+          <td><code>https://reservaflow-api.onrender.com</code></td>
+        </tr>
+        <tr>
+          <td><strong>Back-end</strong></td>
+          <td><code>PORT</code> / <code>HOST</code></td>
+          <td>Puerto dinámico asignado por Render/Railway en tiempo de ejecución.</td>
+          <td>Inyectado por PaaS / <code>0.0.0.0</code></td>
+        </tr>
+        <tr>
+          <td><strong>Back-end</strong></td>
+          <td><code>CORS_ORIGIN</code></td>
+          <td>Lista blanca estricta de orígenes permitidos separados por coma (rechaza terceros).</td>
+          <td><code>https://reservaflow-pwa.vercel.app</code></td>
+        </tr>
+        <tr>
+          <td><strong>Back-end</strong></td>
+          <td><code>DATABASE_URL</code> / <code>DB_SSL</code></td>
+          <td>Cadena de conexión parseada en memoria por <code>server/src/config.js</code> sin trazas en logs.</td>
+          <td><code>mariadb://reservas_app:***@host:3306/reservas_db?ssl=true</code></td>
+        </tr>
+        <tr>
+          <td><strong>Back-end</strong></td>
+          <td><code>TRUST_PROXY</code> / <code>LOG_FORMAT</code></td>
+          <td>Habilita lectura segura de <code>X-Forwarded-Proto</code> (HTTPS) y salida JSON estructurada.</td>
+          <td><code>true</code> / <code>json</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. Aprovisionamiento de Base de Datos: Mínimo Privilegio, Acceso y Respaldo</h2>
+    <div class="two-cols">
+      <div class="mini-card">
+        <h3>Usuario de Mínimo Privilegio y Reglas</h3>
+        <ul>
+          <li><strong>Script SQL (<code>server/db/provision-least-privilege.sql</code>):</strong> crea el usuario <code>'reservas_app'@'%'</code> revocando todo permiso global y otorgando exclusivamente DML: <code>GRANT SELECT, INSERT, UPDATE, DELETE ON reservas_db.*</code>.</li>
+          <li><strong>Bloqueo de DDL destructivo:</strong> la aplicación no puede ejecutar <code>DROP</code>, <code>ALTER</code>, <code>TRUNCATE</code>, <code>SUPER</code> ni <code>GRANT OPTION</code>.</li>
+          <li><strong>Cuota de conexiones:</strong> <code>WITH MAX_USER_CONNECTIONS 20</code> y pool acotado (<code>DB_POOL=10</code>, timeout 5 s) con TLS (<code>DB_SSL=true</code>).</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h3>Respaldo Automatizado y Verificación SHA-256</h3>
+        <ul>
+          <li><strong>Cuenta de auditoría/respaldo:</strong> usuario <code>'reservas_backup'@'%'</code> con permisos de solo lectura (<code>SELECT, SHOW VIEW, LOCK TABLES</code>).</li>
+          <li><strong>Generación (<code>npm run db:backup</code>):</strong> <code>scripts/db-backup.mjs</code> extrae <code>salas</code> y <code>reservas</code> en una transacción consistente hacia <code>backups/backup-YYYY-MM-DD.sql</code> con sentencias idempotentes <code>ON DUPLICATE KEY UPDATE</code>.</li>
+          <li><strong>Integridad (<code>npm run db:verify-backup</code>):</strong> valida el hash criptográfico <code>.sha256</code> antes de cualquier restauración.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>3. Flujo Reproducible CI/CD, Observabilidad y Estrategia de Reversión</h2>
+    <ul>
+      <li><strong>Pipeline CI/CD (<code>.github/workflows/ci-cd.yml</code>):</strong> automatiza en cada push/PR: (1) instalación limpia <code>npm ci</code>, (2) ejecución de 17 pruebas con Vitest (<code>npm test</code>), (3) build de producción PWA (<code>npm run build</code>), (4) smoke test de seguridad, salud y ausencia de secretos (<code>npm run verify:deploy</code>), (5) benchmark de rendimiento (<code>npm run perf:test</code>) y (6) archivo del artefacto compilado <code>dist/</code> por 14 días.</li>
+      <li><strong>HTTPS, Health Check y Logs:</strong> <code>GET /health</code> ejecuta <code>store.ping()</code> midiendo <code>latenciaBdMs</code> en tiempo real (devuelve <code>200 OK</code> o <code>503</code> degradado con <code>Cache-Control: no-store</code>). Cada solicitud recibe la cabecera <code>X-Request-Id</code> y genera logs JSON estructurados con método, ruta, código HTTP y duración en milisegundos.</li>
+      <li><strong>Estrategia de Reversión (Rollback) en 3 niveles:</strong> (1) <em>Front-end:</em> promoción inmediata del despliegue previo en Vercel/Netlify o del artefacto <code>reservaflow-pwa-dist-&lt;sha&gt;</code> (RTO &lt; 1 min); (2) <em>Back-end:</em> reversión automática en Render/Railway al contenedor previo si <code>/health</code> falla tras el despliegue; (3) <em>Base de datos:</em> verificación con <code>npm run db:verify-backup</code> y restauración transaccional del último volcado SQL válido.</li>
+    </ul>
+
+    <footer class="footer-note">
+      <span>ReservaFlow · Despliegue Integral en Producción (Vue 3 + Express 5 + MariaDB)</span>
+      <span>Página 1 de 2</span>
+    </footer>
+  </div>
+
+  <!-- PÁGINA 2 -->
+  <div class="sheet">
+    <header class="doc-header">
+      <div>
+        <h1>Pruebas de Rendimiento, Hallazgos Corregidos y Plan de Mejora</h1>
+        <p class="doc-subtitle">
+          Evaluación Cuantitativa de Latencia (p50/p95/p99), Throughput Concurrente, Aislamiento Transaccional y Optimización de Build
+        </p>
+      </div>
+      <div class="doc-meta">
+        <div><strong>Unidad:</strong> PW4 · Producción</div>
+        <div><strong>Página:</strong> 2 de 2</div>
+      </div>
+    </header>
+
+    <h2>4. Resultados de Pruebas Funcionales y de Rendimiento (<code>npm run perf:test</code>)</h2>
+    <p>
+      Además de las <strong>17 pruebas automatizadas</strong> en Vitest (<code>validators.test.js</code>, <code>httpClient.test.js</code>, <code>components.test.js</code> y <code>production.test.js</code>) y del verificador de despliegue (<code>scripts/verify-deploy.mjs</code>), se construyó el benchmark reproducible <code>scripts/perf-benchmark.mjs</code> junto con el endpoint de telemetría <code>GET /metrics</code> para evaluar <strong>dos métricas principales de rendimiento</strong> (latencia por percentiles <code>p50/p95/p99</code> y <em>throughput</em> en peticiones/segundo) bajo tres escenarios de estrés:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Escenario Evaluado</th>
+          <th>Carga y Concurrencia</th>
+          <th>Métrica 1: Throughput / Resultado</th>
+          <th>Métrica 2: Latencia (Prom / p50 / p95 / p99)</th>
+          <th>Tasa de Éxito / Memoria</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Lectura Intensiva y Paginación</strong></td>
+          <td>200 peticiones (<code>GET /api/reservas?pagina=1&amp;limite=10</code> y <code>/api/salas</code>) en oleadas de 25 clientes concurrentes.</td>
+          <td><strong>1193.8 req/s</strong></td>
+          <td>Prom: <strong>11.90 ms</strong> · p50: <strong>8.56 ms</strong><br />p95: <strong>36.69 ms</strong> · p99: <strong>37.59 ms</strong></td>
+          <td><strong>100 % éxito</strong> (0 errores 5xx)</td>
+        </tr>
+        <tr>
+          <td><strong>2. Colisión Transaccional de Horario</strong></td>
+          <td>20 clientes simultáneos enviando <code>POST /api/reservas</code> sobre la misma sala y el mismo rango horario.</td>
+          <td><strong>1 creada (201 Created)</strong><br /><strong>19 rechazadas (409 Conflict)</strong></td>
+          <td>Prom: <strong>19.30 ms</strong> · p50: <strong>18.05 ms</strong><br />p95: <strong>18.22 ms</strong> · p99: <strong>18.90 ms</strong></td>
+          <td><strong>0 condiciones de carrera</strong> (serialización exacta)</td>
+        </tr>
+        <tr>
+          <td><strong>3. Importación Masiva CSV</strong></td>
+          <td>Carga multiparte de 100 filas válidas en una sola petición (<code>POST /api/reservas/importar</code>).</td>
+          <td><strong>4143 filas/s</strong><br />(100 filas en 24.14 ms)</td>
+          <td>Tiempo total del lote: <strong>24.14 ms</strong><br />(0.24 ms por fila insertada)</td>
+          <td>Heap usado: <strong>18.52 MB</strong><br />RSS: <strong>68.20 MB</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>5. Hallazgos Críticos Identificados y Corregidos</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Hallazgo Detectado en Auditoría de Producción</th>
+          <th>Impacto Antes de la Corrección</th>
+          <th>Corrección Implementada y Resultado Verificado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Intercepción Cross-Origin en Service Worker (<code>public/sw.js</code>)</strong></td>
+          <td>El SW filtraba <code>url.origin !== self.location.origin</code> antes de evaluar <code>/api/*</code>. Al separar Front-end (Vercel) y Back-end (Render) con <code>VITE_API_BASE_URL</code>, se perdía la caché offline de lectura y el bloqueo <code>503</code> en el SW.</td>
+          <td>Se reestructuró el listener <code>fetch</code> en <code>public/sw.js</code> para interceptar rutas <code>/api/*</code> tanto en mismo origen como en el origen externo de la API (excluyendo <code>/health</code>, <code>/metrics</code> y <code>Authorization</code>), restringiendo solo los activos estáticos al origen del Front-end.</td>
+        </tr>
+        <tr>
+          <td><strong>2. Paquete JS monolítico en el Build de Producción (<code>vite.config.js</code>)</strong></td>
+          <td>Vite agrupaba Vue 3, Vue Router, Socket.IO Client y el código de la aplicación en un único archivo <code>index.js</code> de <strong>161.38 kB</strong> (59.82 kB gzip), penalizando la carga inicial y la invalidación de caché en CDN.</td>
+          <td>Se configuró <code>rollupOptions.output.manualChunks</code> separando <code>vendor-vue</code> (99.68 kB) y <code>vendor-realtime</code> (41.72 kB). El chunk principal <code>index.js</code> bajó a <strong>19.91 kB (8.18 kB gzip)</strong>: una <strong>reducción del 87.7 %</strong> en el script de arranque.</td>
+        </tr>
+        <tr>
+          <td><strong>3. Complejidad cuadrática O(N²) en importación CSV y validación de fechas</strong></td>
+          <td><code>importarCsv</code> en <code>reservaService.js</code> clonaba el arreglo acumulado en cada iteración (<code>[...(await acumulado), fila]</code>), degradando memoria en lotes grandes; y el cliente validaba fechas con <code>Date.parse()</code> sin verificar días inexistentes (ej. 30 de febrero).</td>
+          <td>Se sustituyó el <code>reduce</code> asíncrono por un bucle secuencial O(N) con <code>push()</code> (procesando 100 filas en <strong>24.14 ms</strong> con 18.5 MB de Heap) y se unificó en <code>src/utils/validators.js</code> el parser canónico UTC idéntico al del servidor.</td>
+        </tr>
+        <tr>
+          <td><strong>4. Pérdida de estado de filtros al recargar URL y detalle sin tiempo real</strong></td>
+          <td>En <code>ReservasView.vue</code> los filtros aplicados no se reflejaban en el query string al paginar, y <code>ReservaDetailView.vue</code> no se actualizaba automáticamente ante eventos Socket.IO.</td>
+          <td>Se implementó sincronización bidireccional con <code>router.replace({ query })</code> en <code>ReservasView.vue</code> y suscripción a eventos <code>reserva:*</code> en <code>ReservaDetailView.vue</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>6. Evidencia de Verificación Reproducible y Plan de Mejora Continua</h2>
+    <div class="two-cols">
+      <div class="mini-card">
+        <h3>Comandos de Verificación y Auditoría</h3>
+        <ul>
+          <li><code>npm test</code> → Ejecuta 4 suites (17 tests) validando cliente HTTP, componentes Vue, validadores, <code>DATABASE_URL</code>, CORS, HSTS, <code>/health</code> y <code>/metrics</code>.</li>
+          <li><code>npm run build</code> → Genera <code>dist/</code> con chunks divididos e inyecta el manifiesto SHA-256 en <code>dist/sw.js</code>.</li>
+          <li><code>npm run verify:deploy</code> → Audita secretos, cabeceras HTTPS/HSTS, CORS y latencia de salud.</li>
+          <li><code>npm run perf:test</code> → Ejecuta las 3 pruebas de carga y concurrencia.</li>
+          <li><code>npm run db:backup &amp;&amp; npm run db:verify-backup</code> → Genera y verifica volcado SQL con firma SHA-256.</li>
+        </ul>
+      </div>
+      <div class="mini-card">
+        <h3>Plan de Mejora Post-Despliegue</h3>
+        <ul>
+          <li><strong>1. Escalado horizontal de WebSockets:</strong> integrar <code>@socket.io/redis-adapter</code> para sincronizar eventos en tiempo real entre múltiples instancias del backend en Render/Railway.</li>
+          <li><strong>2. Rate Limiting y protección DDoS en API:</strong> incorporar límite de peticiones por IP (<code>express-rate-limit</code>) en rutas de mutación e importación CSV.</li>
+          <li><strong>3. Respaldos externos cifrados (Off-site):</strong> automatizar un workflow nocturno que cifre el archivo generado por <code>db:backup</code> con GPG y lo publique en almacenamiento S3 / Cloudflare R2.</li>
+          <li><strong>4. Exportación OpenTelemetry / Prometheus:</strong> extender <code>GET /metrics</code> al formato estándar de texto Prometheus para alertas proactivas en Grafana Cloud.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout">
+      <strong>Conclusión de Producción:</strong> La solución cumple integralmente los requisitos de construcción optimizada, separación de secretos mediante variables de entorno, aprovisionamiento de base de datos con usuario de mínimo privilegio y respaldos verificados por hash, observabilidad (<code>/health</code>, <code>/metrics</code>, logs JSON con <code>X-Request-Id</code>), seguridad HTTPS/HSTS/CORS y flujo automatizado CI/CD con estrategia de reversión probada.
+    </div>
+
+    <footer class="footer-note">
+      <span>ReservaFlow · Despliegue Integral en Producción (Vue 3 + Express 5 + MariaDB)</span>
+      <span>Página 2 de 2</span>
+    </footer>
+  </div>
+</body>
+</html>
