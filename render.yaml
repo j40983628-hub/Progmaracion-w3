@@ -17,7 +17,7 @@ services:
       - key: STORAGE_MODE
         value: mariadb
       - key: CORS_ORIGIN
-        value: https://programacionw4.netlify.app,*
+        value: https://programacionw4.netlify.app
       - key: DATABASE_URL
         sync: false
       - key: DB_SSL

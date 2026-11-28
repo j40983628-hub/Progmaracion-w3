@@ -82,32 +82,32 @@ const crearRecolectorMetricas = () => {
   return { registrar, resumen };
 };
 
-const esOrigenConfiable = (origin, permitidos) => {
+/**
+ * Solo se aceptan orígenes listados exactamente en CORS_ORIGIN. No se aceptan
+ * comodines de dominio (*.netlify.app, *.vercel.app...): cualquiera puede publicar
+ * un sitio en esos dominios. localhost solo se permite fuera de producción.
+ */
+const esOrigenConfiable = (origin, permitidos, { permitirLocalhost = false } = {}) => {
   if (!origin) return true;
   const limpio = origin.replace(/\/+$/, '');
   if (permitidos.includes('*') || permitidos.includes(limpio)) return true;
+  if (!permitirLocalhost) return false;
   try {
     const { hostname } = new URL(limpio);
-    return (
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.netlify.app') ||
-      hostname.endsWith('.vercel.app') ||
-      hostname.endsWith('.onrender.com')
-    );
+    return hostname === 'localhost' || hostname === '127.0.0.1';
   } catch {
     return false;
   }
 };
 
-const construirOpcionesCors = (corsOrigin) => {
+const construirOpcionesCors = (corsOrigin, { permitirLocalhost = process.env.NODE_ENV !== 'production' } = {}) => {
   if (!corsOrigin || corsOrigin === '*') {
     return { origin: '*' };
   }
   const permitidos = Array.isArray(corsOrigin) ? corsOrigin : [corsOrigin];
   return {
     origin(origin, callback) {
-      if (esOrigenConfiable(origin, permitidos)) {
+      if (esOrigenConfiable(origin, permitidos, { permitirLocalhost })) {
         return callback(null, true);
       }
       return callback(null, false);
@@ -125,6 +125,8 @@ const crearApp = ({
   notificador,
   logger = console,
   corsOrigin = '*',
+  permitirLocalhost = process.env.NODE_ENV !== 'production',
+  modoAlmacenamiento,
   trustProxy = false,
   forceHttps = false,
   logFormat = 'dev',
@@ -161,7 +163,7 @@ const crearApp = ({
       },
     }),
   );
-  app.use(cors(construirOpcionesCors(corsOrigin)));
+  app.use(cors(construirOpcionesCors(corsOrigin, { permitirLocalhost })));
   app.use(express.json({ limit: '100kb' }));
 
   // Trazabilidad (X-Request-Id), métricas de latencia y logs estructurados
@@ -172,9 +174,13 @@ const crearApp = ({
 
     res.on('finish', () => {
       const duracionMs = Number(process.hrtime.bigint() - inicioNs) / 1e6;
-      const routeKey = req.baseUrl
-        ? `${req.baseUrl}${req.route?.path || ''}`.replace(/\/+$/, '') || '/'
-        : req.route?.path || req.path;
+      // Usa la plantilla de ruta (p. ej. /api/reservas/:id), nunca la URL cruda:
+      // así el número de claves está acotado aunque lleguen rutas aleatorias.
+      const routeKey = req.route
+        ? `${req.baseUrl}${req.route.path}`.replace(/\/+$/, '') || '/'
+        : res.statusCode === 404
+          ? '(ruta no encontrada)'
+          : req.baseUrl || '(sin ruta)';
 
       metricas.registrar({
         method: req.method,
@@ -231,6 +237,7 @@ const crearApp = ({
         data: {
           estado: 'ok',
           baseDeDatos: 'ok',
+          ...(modoAlmacenamiento ? { almacenamiento: modoAlmacenamiento } : {}),
           latenciaBdMs,
           uptimeSegundos: Math.round(process.uptime()),
           timestamp: new Date().toISOString(),

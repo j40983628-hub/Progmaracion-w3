@@ -100,8 +100,17 @@ const iniciar = async () => {
       await store.ping();
       await store.asegurarEsquema();
     } catch (err) {
+      // En producción NO se cae a memoria en silencio: se perderían los datos en
+      // cada reinicio mientras /health reporta "ok". Solo se permite si se pide
+      // explícitamente con ALLOW_MEMORY_FALLBACK=true.
+      if (!config.permitirFallbackMemoria) {
+        throw new Error(
+          `No se pudo conectar/preparar MariaDB (${err.code || err.message}). ` +
+            'Revise DATABASE_URL/DB_* o defina ALLOW_MEMORY_FALLBACK=true para usar memoria.',
+        );
+      }
       console.warn(
-        `[PW2/PW4 API] No se pudo conectar a MariaDB (${err.code || err.message}); activando modo memoria con datos semilla para garantizar disponibilidad.`,
+        `[PW2/PW4 API] No se pudo conectar a MariaDB (${err.code || err.message}); activando modo memoria (ALLOW_MEMORY_FALLBACK=true). Los datos NO son persistentes.`,
       );
       modo = 'memory';
       store = crearMemoryStore();
@@ -114,6 +123,8 @@ const iniciar = async () => {
 
   const { servidor, io } = crearServidor({
     store,
+    modoAlmacenamiento: modo,
+    permitirLocalhost: config.entorno !== 'production',
     corsOrigin: config.corsOrigin,
     trustProxy: config.trustProxy,
     forceHttps: config.forceHttps,

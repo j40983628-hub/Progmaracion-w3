@@ -23,8 +23,23 @@ const crearRepositorios = (db) => Object.freeze({ salas: crearSalaRepository(db)
  * `transaccion(fn)` entrega a `fn` repositorios ligados a una única conexión.
  */
 const crearMariaDbStore = (pool) => {
+  /**
+   * Crea las tablas solo si faltan. Consultar information_schema necesita solo
+   * SELECT, así que el usuario de mínimo privilegio (sin CREATE) puede arrancar
+   * cuando el esquema ya fue aplicado con db/schema.sql. Los datos semilla se
+   * insertan únicamente al crear la tabla, para no resucitar salas borradas.
+   */
   const asegurarEsquema = async () => {
-    await pool.query(`
+    const filas = await pool.query(
+      `SELECT TABLE_NAME AS nombre FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('salas', 'reservas')`,
+    );
+    const existentes = new Set(filas.map((f) => String(f.nombre).toLowerCase()));
+    if (existentes.has('salas') && existentes.has('reservas')) return;
+
+    const crearSalas = !existentes.has('salas');
+    if (crearSalas) {
+      await pool.query(`
       CREATE TABLE IF NOT EXISTS salas (
         id             INT UNSIGNED      NOT NULL AUTO_INCREMENT,
         nombre         VARCHAR(100)      NOT NULL,
@@ -33,9 +48,11 @@ const crearMariaDbStore = (pool) => {
         creado_en      DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
         actualizado_en DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         PRIMARY KEY (id),
-        CONSTRAINT uq_salas_nombre UNIQUE (nombre)
-      ) ENGINE = InnoDB
+        CONSTRAINT uq_salas_nombre UNIQUE (nombre),
+        CONSTRAINT ck_salas_capacidad CHECK (capacidad BETWEEN 1 AND 1000)
+      ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci
     `);
+    }
     await pool.query(`
       CREATE TABLE IF NOT EXISTS reservas (
         id             INT UNSIGNED      NOT NULL AUTO_INCREMENT,
@@ -52,16 +69,19 @@ const crearMariaDbStore = (pool) => {
         PRIMARY KEY (id),
         CONSTRAINT fk_reservas_sala FOREIGN KEY (sala_id) REFERENCES salas (id)
           ON DELETE RESTRICT ON UPDATE CASCADE,
+        CONSTRAINT ck_reservas_rango CHECK (fin > inicio),
         INDEX idx_reservas_sala_horario (sala_id, estado, inicio, fin),
         INDEX idx_reservas_inicio (inicio)
-      ) ENGINE = InnoDB
+      ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci
     `);
-    await pool.query(`
-      INSERT IGNORE INTO salas (nombre, capacidad, ubicacion) VALUES
-        ('Sala Andes', 10, 'Bloque A - Piso 1'),
-        ('Sala Pacífico', 25, 'Bloque A - Piso 2'),
-        ('Auditorio', 120, 'Bloque B - Planta baja')
-    `);
+    if (crearSalas) {
+      await pool.query(`
+        INSERT IGNORE INTO salas (nombre, capacidad, ubicacion) VALUES
+          ('Sala Andes', 10, 'Bloque A - Piso 1'),
+          ('Sala Pacífico', 25, 'Bloque A - Piso 2'),
+          ('Auditorio', 120, 'Bloque B - Planta baja')
+      `);
+    }
   };
 
   const transaccion = async (fn) => {

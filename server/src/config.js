@@ -54,9 +54,17 @@ const usarSsl =
     ? booleano(process.env.DB_SSL, false)
     : Boolean(desdeUrl?.ssl);
 
+const esProduccion = process.env.NODE_ENV === 'production';
+
+// DB_SSL_CA admite el certificado PEM de la CA del proveedor (los "\n" escapados
+// se convierten en saltos reales, útil en paneles que no aceptan multilínea).
+const caPem = (process.env.DB_SSL_CA || '').replace(/\\n/g, '\n').trim();
+
 const sslConfig = usarSsl
   ? {
-      rejectUnauthorized: booleano(process.env.DB_SSL_REJECT_UNAUTHORIZED, false),
+      // En producción se verifica el certificado por defecto (evita MITM).
+      rejectUnauthorized: booleano(process.env.DB_SSL_REJECT_UNAUTHORIZED, esProduccion),
+      ...(caPem ? { ca: caPem } : {}),
     }
   : false;
 
@@ -65,6 +73,7 @@ const config = Object.freeze({
   puerto: numero(process.env.PORT, 3000),
   host: process.env.HOST || '0.0.0.0',
   storageMode: (process.env.STORAGE_MODE || (process.env.DATABASE_URL ? 'mariadb' : 'memory')).toLowerCase(),
+  permitirFallbackMemoria: booleano(process.env.ALLOW_MEMORY_FALLBACK, !esProduccion),
   corsOrigin: parsearCorsOrigin(process.env.CORS_ORIGIN),
   trustProxy: booleano(process.env.TRUST_PROXY, process.env.NODE_ENV === 'production'),
   forceHttps: booleano(process.env.FORCE_HTTPS, false),
