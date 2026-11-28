@@ -2,6 +2,14 @@
 
 **Proyecto:** ReservaFlow (SPA/PWA Vue 3 + API REST/Socket.IO Express 5 + MariaDB) | **Actividad:** Despliegue integral en producción, seguridad, observabilidad, rendimiento y reversión.
 
+### Entregables y URLs Funcionales en Producción
+- **Front-end SPA/PWA (Netlify CDN + HTTPS):** https://programacionw4.netlify.app
+- **Back-end API REST + Socket.IO (Render PaaS + HTTPS):** https://reservaflow-api-atc0.onrender.com
+- **Health Check en vivo (`/health`):** https://reservaflow-api-atc0.onrender.com/health
+- **Métricas de rendimiento en vivo (`/metrics`):** https://reservaflow-api-atc0.onrender.com/metrics
+- **Endpoints REST principales:** https://reservaflow-api-atc0.onrender.com/api/salas · https://reservaflow-api-atc0.onrender.com/api/reservas
+- **Repositorio GitHub (con CI/CD y configuración sin secretos):** https://github.com/j40983628-hub/Progmaracion-w3
+
 ---
 
 ## 1. Arquitectura de Despliegue en Nube y Configuración sin Secretos

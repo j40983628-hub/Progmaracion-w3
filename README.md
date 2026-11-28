@@ -2,6 +2,15 @@
 
 Solución web completa compuesta por **Front-end SPA/PWA** (**Vue 3**, **Vite**, **Vue Router 4**, **Service Worker**), **Back-end API REST + Tiempo Real** (**Node.js**, **Express 5**, **Socket.IO**) y **Base de Datos Relacional** (**MariaDB 10.6+** con soporte de modo memoria para pruebas y desarrollo), preparada para **despliegue integral en producción (PW4)**.
 
+## URLs Desplegadas en Producción (Entregables PW4)
+
+- **Front-end SPA/PWA (Netlify HTTPS):** https://programacionw4.netlify.app
+- **Back-end API REST + Socket.IO (Render HTTPS):** https://reservaflow-api-atc0.onrender.com
+- **Health Check (`/health`):** https://reservaflow-api-atc0.onrender.com/health
+- **Métricas de Rendimiento (`/metrics`):** https://reservaflow-api-atc0.onrender.com/metrics
+- **Endpoints de Datos:** https://reservaflow-api-atc0.onrender.com/api/salas · https://reservaflow-api-atc0.onrender.com/api/reservas
+- **Repositorio GitHub:** https://github.com/j40983628-hub/Progmaracion-w3
+
 ---
 
 ## 1. Requisitos e Instalación
