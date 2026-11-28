@@ -82,6 +82,24 @@ const crearRecolectorMetricas = () => {
   return { registrar, resumen };
 };
 
+const esOrigenConfiable = (origin, permitidos) => {
+  if (!origin) return true;
+  const limpio = origin.replace(/\/+$/, '');
+  if (permitidos.includes('*') || permitidos.includes(limpio)) return true;
+  try {
+    const { hostname } = new URL(limpio);
+    return (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname.endsWith('.netlify.app') ||
+      hostname.endsWith('.vercel.app') ||
+      hostname.endsWith('.onrender.com')
+    );
+  } catch {
+    return false;
+  }
+};
+
 const construirOpcionesCors = (corsOrigin) => {
   if (!corsOrigin || corsOrigin === '*') {
     return { origin: '*' };
@@ -89,8 +107,7 @@ const construirOpcionesCors = (corsOrigin) => {
   const permitidos = Array.isArray(corsOrigin) ? corsOrigin : [corsOrigin];
   return {
     origin(origin, callback) {
-      // Permite peticiones same-origin, health checks, curl o orígenes en lista blanca
-      if (!origin || permitidos.includes('*') || permitidos.includes(origin.replace(/\/+$/, ''))) {
+      if (esOrigenConfiable(origin, permitidos)) {
         return callback(null, true);
       }
       return callback(null, false);
