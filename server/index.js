@@ -89,13 +89,24 @@ const sembrarMemoria = async (store) => {
 };
 
 const iniciar = async () => {
-  const modo = config.storageMode;
+  const rawDbUrl = (process.env.DATABASE_URL || '').trim().toLowerCase();
+  let modo = rawDbUrl === 'memory' || rawDbUrl === 'memoria' ? 'memory' : config.storageMode;
   let store;
 
   if (modo === 'mariadb') {
-    const { crearPool, crearMariaDbStore } = require('./src/repositories/mariadb');
-    store = crearMariaDbStore(crearPool(config.db));
-    await store.ping();
+    try {
+      const { crearPool, crearMariaDbStore } = require('./src/repositories/mariadb');
+      store = crearMariaDbStore(crearPool(config.db));
+      await store.ping();
+      await store.asegurarEsquema();
+    } catch (err) {
+      console.warn(
+        `[PW2/PW4 API] No se pudo conectar a MariaDB (${err.code || err.message}); activando modo memoria con datos semilla para garantizar disponibilidad.`,
+      );
+      modo = 'memory';
+      store = crearMemoryStore();
+      await sembrarMemoria(store);
+    }
   } else {
     store = crearMemoryStore();
     await sembrarMemoria(store);

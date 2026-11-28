@@ -16,8 +16,11 @@ const booleano = (valor, porDefecto = false) => {
  */
 const parsearDatabaseUrl = (rawUrl) => {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
+  const limpio = rawUrl.trim();
+  if (limpio.toLowerCase() === 'memory' || limpio.toLowerCase() === 'memoria') return null;
   try {
-    const url = new URL(rawUrl.trim());
+    const url = new URL(limpio);
+    if (!['mysql:', 'mariadb:'].includes(url.protocol)) return null;
     const sslParam = url.searchParams.get('ssl') || url.searchParams.get('ssl-mode') || url.searchParams.get('sslmode');
     return {
       host: url.hostname || 'localhost',
