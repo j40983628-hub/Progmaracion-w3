@@ -5,7 +5,15 @@
  * - Soporta AbortController + timeout y utilidades contra condiciones de carrera.
  */
 
-const BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const resolveApiBaseUrl = (raw) => {
+  const cleaned = (raw || '').trim().replace(/\/+$/, '');
+  if (cleaned.includes('reservaflow-api-ato0.onrender.com')) {
+    return 'https://reservaflow-api-atc0.onrender.com';
+  }
+  return cleaned;
+};
+
+const BASE_URL = resolveApiBaseUrl(import.meta.env?.VITE_API_BASE_URL);
 
 export class ApiError extends Error {
   constructor({

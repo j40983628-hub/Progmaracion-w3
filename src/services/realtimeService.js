@@ -25,7 +25,10 @@ export const conectarTiempoReal = () => {
     return;
   }
 
-  const baseUrl = (import.meta.env?.VITE_API_BASE_URL || '').trim();
+  const rawBaseUrl = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  const baseUrl = rawBaseUrl.includes('reservaflow-api-ato0.onrender.com')
+    ? 'https://reservaflow-api-atc0.onrender.com'
+    : rawBaseUrl;
   socket = io(baseUrl || undefined, {
     transports: ['websocket', 'polling'],
     reconnectionAttempts: 5,

@@ -32,6 +32,7 @@ const jsonErrorResponse = (status, code, message) =>
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
+        'Access-Control-Allow-Origin': '*',
       },
     },
   );
@@ -66,6 +67,7 @@ const recortarCacheApi = async (cache) => {
 };
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(APP_SHELL_CACHE).then(async (cache) => {
       await Promise.allSettled(

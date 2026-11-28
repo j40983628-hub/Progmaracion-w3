@@ -39,7 +39,7 @@ El repositorio incluye únicamente plantillas sanitizadas ([.env.example](../.en
 
 | Capa | Variable | Propósito en Producción | Valor de Ejemplo (Sin Secretos) |
 |---|---|---|---|
-| **Front-end** | `VITE_API_BASE_URL` | URL base pública de la API y Socket.IO en producción | `https://reservaflow-api-ato0.onrender.com` |
+| **Front-end** | `VITE_API_BASE_URL` | URL base pública de la API y Socket.IO en producción | `https://reservaflow-api-atc0.onrender.com` |
 | **Back-end** | `PORT` / `HOST` | Puerto dinámico asignado por el PaaS e interfaz de red | `<Inyectado por Render/Railway>` / `0.0.0.0` |
 | **Back-end** | `CORS_ORIGIN` | Lista blanca de dominios autorizados separados por coma | `https://programacionw4.netlify.app` |
 | **Back-end** | `DATABASE_URL` | Cadena de conexión cifrada inyectada desde el gestor de secretos | `mariadb://reservas_app:***@host:3306/reservas_db?ssl=true` |
